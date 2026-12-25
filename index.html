@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistem Aset JKT HTAR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #222; }
+    header { background: #1a5276; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    header h1 { font-size: 17px; }
+    header p { font-size: 12px; opacity: .85; }
+    .user-tag { background: rgba(255,255,255,.15); padding: 6px 12px; border-radius: 16px; font-size: 12px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-left: 4px solid #1a5276; }
+    .kpi .label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .4px; }
+    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi.warn { border-left-color: #e67e22; }
+    .kpi.danger { border-left-color: #c0392b; }
+    .kpi.ok { border-left-color: #27ae60; }
+
+    .panel { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 18px; }
+    .panel h2 { font-size: 14px; margin-bottom: 12px; color: #1a5276; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .bar-row { display: flex; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .bar-label { width: 170px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; background: #eef2f6; border-radius: 4px; height: 16px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #1a5276; border-radius: 4px; }
+    .bar-count { width: 45px; text-align: right; font-weight: 600; }
+
+    .search-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .search-bar input, .search-bar select { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+    .search-bar input { flex: 1; min-width: 180px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: #1a5276; color: #fff; }
+    .btn-success { background: #27ae60; color: #fff; }
+    .btn-danger { background: #c0392b; color: #fff; }
+    .btn-ghost { background: #eef2f6; color: #333; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid #e8ecef; }
+    th { background: #f0f4f8; font-weight: 600; position: sticky; top: 0; }
+    tr:hover { background: #f8fafc; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 600; }
+    .badge.ok { background: #d5f5e3; color: #1e8449; }
+    .badge.warn { background: #fdebd0; color: #b9770e; }
+    .badge.danger { background: #fadbd8; color: #a93226; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { padding: 8px 16px; background: #e8ecef; border: none; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; color: #555; }
+    .tab.active { background: #1a5276; color: #fff; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal { background: #fff; border-radius: 10px; padding: 20px; max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    .modal h3 { font-size: 16px; margin-bottom: 14px; color: #1a5276; }
+    .form-row { margin-bottom: 10px; }
+    .form-row label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+    .form-row input, .form-row select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+    .form-row input[readonly] { background: #f0f4f8; color: #555; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #27ae60; color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.2); z-index: 2000; }
+    .toast.error { background: #c0392b; }
+
+    .loading { text-align: center; padding: 40px; color: #888; }
+    .hidden { display: none !important; }
+    .scroll-x { overflow-x: auto; }
+
+    .zone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .zone-box { background: #f8fafc; border: 2px solid #dce4ec; border-radius: 8px; padding: 12px; cursor: pointer; transition: all .15s; text-align: center; }
+    .zone-box:hover { border-color: #1a5276; background: #eef4fa; transform: translateY(-2px); }
+    .zone-box.active { border-color: #1a5276; background: #1a5276; color: #fff; }
+    .zone-box .z-name { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .zone-box .z-count { font-size: 20px; font-weight: 700; }
+    .zone-box .z-kos { font-size: 10px; opacity: .75; margin-top: 2px; }
+    .zone-box.active .z-kos { opacity: .9; }
+
+    .login-bg { position: fixed; inset: 0; background: #1a5276; display: flex; align-items: center; justify-content: center; z-index: 3000; padding: 16px; }
+    .login-box { background: #fff; border-radius: 12px; padding: 28px; max-width: 360px; width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+    .login-box h2 { font-size: 18px; color: #1a5276; margin-bottom: 4px; }
+    .login-box p { font-size: 12px; color: #666; margin-bottom: 18px; }
+    .login-box .form-row { margin-bottom: 12px; }
+    .login-box .form-row label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+    .login-box .form-row input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    .login-box .btn { width: 100%; padding: 10px; font-size: 14px; margin-top: 6px; }
+    .login-error { color: #c0392b; font-size: 12px; margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- SKRIN LOG MASUK -->
+  <div id="loginScreen" class="login-bg">
+    <div class="login-box">
+      <h2>Sistem Aset JKT HTAR</h2>
+      <p>Jabatan Kecemasan & Trauma — Log Masuk</p>
+      <div class="form-row">
+        <label>Nama Pengguna</label>
+        <input id="loginUser" autocomplete="username" placeholder="admin">
+      </div>
+      <div class="form-row">
+        <label>Kata Laluan</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">Log Masuk</button>
+      <div id="loginError" class="login-error"></div>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <h1>Sistem Pengurusan Aset — JKT</h1>
+      <p>Hospital Tengku Ampuan Rahimah (HTAR)</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="user-tag" id="userTag">...</div>
+      <button class="btn btn-ghost" onclick="doLogout()">Log Keluar</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="loading" class="loading">Memuatkan data...</div>
+
+    <div id="app" class="hidden">
+      <div class="tabs">
+        <button class="tab active" data-tab="dash">Papan Pemuka</button>
+        <button class="tab" data-tab="search">Carian & Kemas Kini</button>
+        <button class="tab" data-tab="pindah">Log Pindah</button>
+        <button class="tab" data-tab="audit">Log Audit</button>
+        <button class="tab" data-tab="msqh">MSQH</button>
+        <button class="tab" data-tab="export">Eksport</button>
+      </div>
+
+      <div id="tab-dash">
+        <div class="panel">
+          <h2>Zon Lokasi Jabatan Kecemasan & Trauma</h2>
+          <div id="zoneGrid" class="zone-grid"></div>
+          <div id="zoneDetail" class="hidden" style="margin-top:14px"></div>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="panel"><h2>Taburan Status</h2><div id="statusChart"></div></div>
+        <div class="panel"><h2>Taburan Lokasi</h2><div id="lokasiChart"></div></div>
+        <div class="panel"><h2>Taburan Kategori</h2><div id="kategoriChart"></div></div>
+        <div class="panel"><h2>Trend Pembelian (Tahun)</h2><div id="tahunChart"></div></div>
+        <div class="panel">
+          <h2>Aset Berisiko <span id="risikoNote" style="font-weight:400;font-size:12px;color:#888"></span></h2>
+          <div id="risikoList" class="scroll-x"></div>
+        </div>
+      </div>
+
+      <div id="tab-search" class="hidden">
+        <div class="panel">
+          <h2>Carian Aset <span id="roleActions"></span></h2>
+          <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Cari nama, jenama, no. siri, lokasi...">
+            <select id="filterStatus"><option value="">Semua Status</option></select>
+            <select id="filterLokasi"><option value="">Semua Lokasi</option></select>
+            <select id="filterKategori"><option value="">Semua Kategori</option></select>
+          </div>
+          <div id="searchResult" class="scroll-x"></div>
+        </div>
+      </div>
+
+      <div id="tab-pindah" class="hidden">
+        <div class="panel">
+          <h2>Log Perpindahan Zon (100 terkini)</h2>
+          <div id="pindahList" class="scroll-x"></div>
+        </div>
+      </div>
+
+      <div id="tab-audit" class="hidden">
+        <div class="panel">
+          <h2>Log Audit (100 terkini)</h2>
+          <div id="auditList" class="scroll-x"></div>
+        </div>
+      </div>
+
+      <div id="tab-msqh" class="hidden">
+        <div class="panel">
+          <h2>Ketersediaan Aset</h2>
+          <div class="kpi-grid" id="msqhKpi"></div>
+        </div>
+        <div class="panel">
+          <h2>PPM Tertunggak <span id="ppmNote" style="font-weight:400;font-size:12px;color:#888"></span></h2>
+          <div id="ppmTertunggakList" class="scroll-x"></div>
+        </div>
+        <div class="panel">
+          <h2>Aset Tidak Boleh Digunakan <span id="tidakGunaNote" style="font-weight:400;font-size:12px;color:#888"></span></h2>
+          <div id="tidakBolehGunaList" class="scroll-x"></div>
+        </div>
+        <div class="panel">
+          <h2>Rekod Penyelenggaraan & Pembaikan
+            <button class="btn btn-success" onclick="openPpm()">+ Rekod PPM</button>
+          </h2>
+          <div id="ppmLogList" class="scroll-x"></div>
+        </div>
+      </div>
+
+      <div id="tab-export" class="hidden">
+        <div class="panel">
+          <h2>Eksport Data</h2>
+          <p style="font-size:13px;color:#555;margin-bottom:12px">Muat turun semua data aset dalam format CSV.</p>
+          <button class="btn btn-primary" onclick="doExport()">Muat Turun CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot"></div>
+
+  <script>
+    // ============================================================
+    // KONFIGURASI LOG MASUK
+    // ============================================================
+    const LOGIN_USER = 'admin';
+    const LOGIN_PASS = 'admin123';
+
+    // ============================================================
+    // GANTIKAN URL INI DENGAN URL WEB APP ANDA (berakhir /exec)
+    // ============================================================
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz1q45FyeyTBr59Q_uQBEFLO1DF0rv5k0vCFot3cy2XwkUyKBQOVjkQxArrRspgfOOkLA/exec';
+
+    const ZON_OPTIONS = [
+      'Triage', 'Red Zone', 'Green Zone', 'Yellow Medical', 'Yellow Trauma',
+      'CCARS', 'Blue Zone', 'Procedure', 'Care Respi',
+      'Care Cardio', 'Care Repair/BER', 'Peobs', 'PRPA', 'MDSU'
+    ];
+
+    const STATUS_OPTIONS = [
+      'Sedang Digunakan', 'Dalam Simpanan', 'Perlu Pembaikan',
+      'Rosak', 'BER 1', 'BER 2', 'BER 3', 'Dilupuskan'
+    ];
+
+    const KATEGORI_OPTIONS = [
+      'Ventilator',
+      'Pemantauan Kritikal',
+      'Pemantauan Basic',
+      'X-Ray / Imaging',
+      'Penghawa Dingin',
+      'Perabot',
+      'IT / Elektronik',
+      'Perubatan Am'
+    ];
+
+    // ---------- LOG MASUK ----------
+    function doLogin() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      if (u === LOGIN_USER && p === LOGIN_PASS) {
+        sessionStorage.setItem('jkt_logged_in', '1');
+        document.getElementById('loginError').textContent = '';
+        document.getElementById('loginScreen').classList.add('hidden');
+        startApp();
+      } else {
+        document.getElementById('loginError').textContent = 'Nama pengguna atau kata laluan salah.';
+      }
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem('jkt_logged_in');
+      location.reload();
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !document.getElementById('loginScreen').classList.contains('hidden')) {
+        doLogin();
+      }
+    });
+
+    // ---------- API ----------
+    async function api(action, payload) {
+      const body = JSON.stringify({ action: action, payload: payload || {} });
+      const res = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body,
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); }
+      catch (e) { throw new Error('Respons bukan JSON: ' + text.slice(0, 200)); }
+      if (!json.ok) throw new Error(json.error || 'Ralat tidak diketahui');
+      return json.data;
+    }
+
+    let state = { assets: [], summary: null, user: null, zoneSummary: null };
+
+    // ---------- MULA APLIKASI ----------
+    async function startApp() {
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('app').classList.add('hidden');
+      try {
+        const res = await api('getDashboardData');
+        state.assets = res.assets;
+        state.summary = res.summary;
+        state.zoneSummary = res.zoneSummary;
+        state.user = res.user;
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        renderAll();
+      } catch (err) {
+        document.getElementById('loading').innerHTML = 'Ralat: ' + err.message;
+      }
+    }
+
+    // Semak sesi semasa halaman dimuatkan
+    (function checkSession() {
+      if (sessionStorage.getItem('jkt_logged_in') === '1') {
+        document.getElementById('loginScreen').classList.add('hidden');
+        startApp();
+      }
+    })();
+
+    function renderAll() {
+      document.getElementById('userTag').textContent =
+        (state.user.nama || state.user.email) + ' • ' + state.user.role.toUpperCase();
+      renderZones();
+      renderKPI();
+      renderChart('statusChart', state.summary.statusCount);
+      renderChart('lokasiChart', state.summary.lokasiCount);
+      renderChart('kategoriChart', state.summary.kategoriCount);
+      renderChart('tahunChart', state.summary.tahunCount);
+      renderRisiko();
+      populateFilters();
+      renderSearch();
+      renderRoleActions();
+      loadAudit();
+      loadPindahLog();
+      loadMsqh();
+    }
+
+    // ---------- ZON ----------
+    function renderZones() {
+      const zs = state.zoneSummary;
+      if (!zs) return;
+      const html = zs.zon.map(function(z) {
+        const c = zs.count[z] || 0;
+        const k = zs.kos[z] || 0;
+        return '<div class="zone-box" data-zone="' + esc(z) + '" onclick="showZoneAssets(\'' + esc(z).replace(/'/g, "\\'") + '\')">' +
+               '<div class="z-name">' + esc(z) + '</div>' +
+               '<div class="z-count">' + c + '</div>' +
+               '<div class="z-kos">RM ' + fmt(k) + '</div>' +
+               '</div>';
+      }).join('');
+      document.getElementById('zoneGrid').innerHTML = html;
+    }
+
+    function showZoneAssets(zone) {
+      document.querySelectorAll('.zone-box').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.zone === zone);
+      });
+      const assets = state.assets.filter(function(a) {
+        return (a.namaLokasi || '').trim().toLowerCase() === zone.toLowerCase();
+      });
+      const detail = document.getElementById('zoneDetail');
+      if (!assets.length) {
+        detail.innerHTML = '<p style="color:#888">Tiada aset dalam zon ' + esc(zone) + '.</p>';
+        detail.classList.remove('hidden');
+        return;
+      }
+      let html = '<p style="font-size:12px;color:#666;margin-bottom:8px">' +
+                 assets.length + ' aset dalam <strong>' + esc(zone) + '</strong></p>';
+      html += '<table><thead><tr><th>No. Pendaftaran</th><th>Jenis</th><th>Jenama</th><th>Status</th><th>Kos (RM)</th></tr></thead><tbody>';
+      assets.forEach(function(a) {
+        html += '<tr><td>' + esc(a.noPendaftaran) + '</td><td>' + esc(a.jenis) + '</td><td>' + esc(a.jenama) +
+                '</td><td>' + badge(a.status) + '</td><td>' + fmt(a.kos) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      detail.innerHTML = html;
+      detail.classList.remove('hidden');
+    }
+
+    // ---------- KPI ----------
+    function renderKPI() {
+      const s = state.summary;
+      const baik = s.statusCount['Sedang Digunakan'] || 0;
+      const kpi = [
+        { label: 'Jumlah Aset', value: s.total, cls: '' },
+        { label: 'Jumlah Nilai', value: 'RM ' + fmt(s.totalKos), cls: '' },
+        { label: 'Sedang Digunakan', value: baik, cls: 'ok' },
+        { label: 'Aset Berisiko', value: s.jumlahRisiko, cls: 'danger' },
+        { label: 'Nilai Berisiko', value: 'RM ' + fmt(s.nilaiRisiko), cls: 'danger' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpi.map(function(k) {
+        return '<div class="kpi ' + k.cls + '"><div class="label">' + k.label +
+               '</div><div class="value">' + k.value + '</div></div>';
+      }).join('');
+    }
+
+    function fmt(n) {
+      return (n || 0).toLocaleString('ms-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    function renderChart(elId, obj) {
+      const entries = Object.entries(obj || {}).sort(function(a, b) { return b[1] - a[1]; });
+      if (!entries.length) { document.getElementById(elId).textContent = 'Tiada data'; return; }
+      const max = entries[0][1];
+      document.getElementById(elId).innerHTML = entries.map(function(e) {
+        const pct = Math.round((e[1] / max) * 100);
+        return '<div class="bar-row"><div class="bar-label" title="' + esc(e[0]) + '">' + esc(e[0]) +
+               '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+               '<div class="bar-count">' + e[1] + '</div></div>';
+      }).join('');
+    }
+
+    function renderRisiko() {
+      const list = state.summary.risiko;
+      document.getElementById('risikoNote').textContent =
+        '(' + state.summary.jumlahRisiko + ' keseluruhan, nilai RM ' + fmt(state.summary.nilaiRisiko) + ')';
+      if (!list.length) { document.getElementById('risikoList').innerHTML = '<p style="color:#27ae60">Tiada aset berisiko 👍</p>'; return; }
+      let html = '<table><thead><tr><th>No. Pendaftaran</th><th>Jenis</th><th>Lokasi</th><th>Status</th><th>Kos (RM)</th></tr></thead><tbody>';
+      list.forEach(function(a) {
+        html += '<tr><td>' + esc(a.noPendaftaran) + '</td><td>' + esc(a.jenis) + '</td><td>' + esc(a.namaLokasi) +
+                '</td><td>' + badge(a.status) + '</td><td>' + fmt(a.kos) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('risikoList').innerHTML = html;
+    }
+
+    function populateFilters() {
+      const statuses = Object.keys(state.summary.statusCount).sort();
+      const lokasis = Object.keys(state.summary.lokasiCount).sort();
+      const kats = Object.keys(state.summary.kategoriCount).sort();
+      document.getElementById('filterStatus').innerHTML = '<option value="">Semua Status</option>' +
+        statuses.map(function(s) { return '<option>' + esc(s) + '</option>'; }).join('');
+      document.getElementById('filterLokasi').innerHTML = '<option value="">Semua Lokasi</option>' +
+        lokasis.map(function(l) { return '<option>' + esc(l) + '</option>'; }).join('');
+      document.getElementById('filterKategori').innerHTML = '<option value="">Semua Kategori</option>' +
+        kats.map(function(k) { return '<option>' + esc(k) + '</option>'; }).join('');
+    }
+
+    function badge(status) {
+      const s = (status || '').toLowerCase();
+      if (/pembaikan|rosak|repa|ber/.test(s)) return '<span class="badge danger">' + esc(status) + '</span>';
+      if (/digunakan|baik|aktif/.test(s)) return '<span class="badge ok">' + esc(status) + '</span>';
+      return '<span class="badge warn">' + esc(status) + '</span>';
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function(c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
+    }
+
+    // ---------- CARIAN ----------
+    function renderSearch() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const fs = document.getElementById('filterStatus').value;
+      const fl = document.getElementById('filterLokasi').value;
+      const fk = document.getElementById('filterKategori').value;
+
+      const filtered = state.assets.filter(function(a) {
+        if (fs && a.status !== fs) return false;
+        if (fl && a.namaLokasi !== fl) return false;
+        if (fk && a.kategori !== fk) return false;
+        if (!q) return true;
+        return (a.noPendaftaran + ' ' + a.jenis + ' ' + a.jenama + ' ' + a.noCasis + ' ' + a.namaLokasi + ' ' + a.kategori)
+               .toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!filtered.length) {
+        document.getElementById('searchResult').innerHTML = '<p style="color:#888">Tiada aset sepadan.</p>';
+        return;
+      }
+
+      const canEdit = ['admin', 'editor'].indexOf(state.user.role) !== -1;
+      const canDelete = state.user.role === 'admin';
+      let html = '<p style="font-size:12px;color:#666;margin-bottom:8px">' + filtered.length + ' aset dijumpai</p>';
+      html += '<table><thead><tr><th>No. Pendaftaran</th><th>Jenis</th><th>Jenama</th><th>Lokasi</th><th>Status</th><th>Kos (RM)</th>' +
+              ((canEdit || canDelete) ? '<th>Tindakan</th>' : '') + '</tr></thead><tbody>';
+      filtered.forEach(function(a) {
+        html += '<tr><td>' + esc(a.noPendaftaran) + '</td><td>' + esc(a.jenis) + '</td><td>' + esc(a.jenama) +
+                '</td><td>' + esc(a.namaLokasi) + '</td><td>' + badge(a.status) + '</td><td>' + fmt(a.kos) + '</td>';
+        if (canEdit || canDelete) {
+          html += '<td>';
+          if (canEdit) html += '<button class="btn btn-ghost" onclick="openEdit(' + a.rowIndex + ')">Kemas</button> ';
+          if (canEdit) html += '<button class="btn btn-primary" onclick="openMove(' + a.rowIndex + ')">Pindah Zon</button> ';
+          if (canDelete) html += '<button class="btn btn-danger" onclick="confirmDelete(' + a.rowIndex + ')">Padam</button>';
+          html += '</td>';
+        }
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('searchResult').innerHTML = html;
+    }
+
+    // ---------- BORANG ----------
+    function formRow(id, label, val) {
+      return '<div class="form-row"><label>' + label + '</label><input id="f_' + id + '" value="' + esc(val) + '"></div>';
+    }
+
+    function selectRow(id, label, options, selectedVal) {
+      const opts = options.map(function(o) {
+        return '<option value="' + esc(o) + '"' + (o === selectedVal ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('');
+      return '<div class="form-row"><label>' + label + '</label>' +
+             '<select id="f_' + id + '">' + opts + '</select></div>';
+    }
+
+    function dateRow(id, label, val) {
+      let iso = '';
+      if (val) {
+        const m = String(val).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) iso = m[3] + '-' + m[2] + '-' + m[1];
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(val)) iso = val;
+      }
+      return '<div class="form-row"><label>' + label + '</label>' +
+             '<input type="date" id="f_' + id + '" value="' + iso + '"></div>';
+    }
+
+    function isoToDmy(iso) {
+      if (!iso) return '';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+    }
+
+    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+    function openEdit(rowIndex) {
+      const a = state.assets.find(function(x) { return x.rowIndex === rowIndex; });
+      if (!a) return;
+      const html =
+        '<div class="modal-bg" onclick="if(event.target===this)closeModal()">' +
+        '<div class="modal"><h3>Kemas Kini Aset</h3>' +
+        '<p style="font-size:12px;color:#666;margin-bottom:10px">' + esc(a.noPendaftaran) + '</p>' +
+        formRow('jenis', 'Jenis', a.jenis) +
+        formRow('jenama', 'Jenama', a.jenama) +
+        formRow('noCasis', 'No. Casis', a.noCasis) +
+        formRow('kos', 'Kos (RM)', a.kos) +
+        selectRow('namaLokasi', 'Lokasi', ZON_OPTIONS, a.namaLokasi) +
+        selectRow('status', 'Status', STATUS_OPTIONS, a.status) +
+        dateRow('tarikhBeli', 'Tarikh Dibeli', a.tarikhBeli) +
+        selectRow('kategori', 'Kategori', KATEGORI_OPTIONS, a.kategori) +
+        '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+        '<button class="btn btn-success" onclick="saveEdit(' + rowIndex + ')">Simpan</button>' +
+        '</div></div></div>';
+      document.getElementById('modalRoot').innerHTML = html;
+    }
+
+    async function saveEdit(rowIndex) {
+      const fields = ['jenis','jenama','noCasis','kos','namaLokasi','status','tarikhBeli','kategori'];
+      try {
+        for (const f of fields) {
+          let v = document.getElementById('f_' + f).value;
+          if (f === 'tarikhBeli') v = isoToDmy(v);
+          await api('updateAsset', { rowIndex: rowIndex, field: f, value: v });
+        }
+        closeModal();
+        toast('Aset dikemas kini');
+        reloadData();
+      } catch (err) {
+        toast('Ralat: ' + err.message, true);
+      }
+    }
+
+    function confirmDelete(rowIndex) {
+      if (!confirm('Padam aset baris ' + rowIndex + '? Tindakan ini tidak boleh dibatalkan.')) return;
+      api('deleteAsset', { rowIndex: rowIndex })
+        .then(function() { toast('Aset dipadam'); reloadData(); })
+        .catch(function(err) { toast('Ralat: ' + err.message, true); });
+    }
+
+    function openAdd() {
+      const html =
+        '<div class="modal-bg" onclick="if(event.target===this)closeModal()">' +
+        '<div class="modal"><h3>Tambah Aset Baharu</h3>' +
+        formRow('noPendaftaran', 'No. Pendaftaran', '') +
+        formRow('jenis', 'Jenis', '') +
+        formRow('jenama', 'Jenama', '') +
+        formRow('noCasis', 'No. Casis', '') +
+        formRow('kos', 'Kos (RM)', '') +
+        selectRow('namaLokasi', 'Lokasi', ZON_OPTIONS, '') +
+        selectRow('status', 'Status', STATUS_OPTIONS, 'Sedang Digunakan') +
+        dateRow('tarikhBeli', 'Tarikh Dibeli', '') +
+        selectRow('kategori', 'Kategori', KATEGORI_OPTIONS, '') +
+        '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+        '<button class="btn btn-success" onclick="saveAdd()">Tambah</button>' +
+        '</div></div></div>';
+      document.getElementById('modalRoot').innerHTML = html;
+    }
+
+    async function saveAdd() {
+      const asset = {
+        noPendaftaran: document.getElementById('f_noPendaftaran').value,
+        jenis: document.getElementById('f_jenis').value,
+        jenama: document.getElementById('f_jenama').value,
+        noCasis: document.getElementById('f_noCasis').value,
+        kos: document.getElementById('f_kos').value,
+        namaLokasi: document.getElementById('f_namaLokasi').value,
+        status: document.getElementById('f_status').value,
+        tarikhBeli: isoToDmy(document.getElementById('f_tarikhBeli').value),
+        kategori: document.getElementById('f_kategori').value
+      };
+      try {
+        await api('addAsset', asset);
+        closeModal();
+        toast('Aset ditambah');
+        reloadData();
+      } catch (err) {
+        toast('Ralat: ' + err.message, true);
+      }
+    }
+
+    // ---------- PINDAH ZON ----------
+    function openMove(rowIndex) {
+      const a = state.assets.find(function(x) { return x.rowIndex === rowIndex; });
+      if (!a) return;
+      const zonOptions = state.zoneSummary.zon.map(function(z) {
+        return '<option value="' + esc(z) + '"' + (z === a.namaLokasi ? ' disabled' : '') + '>' + esc(z) + '</option>';
+      }).join('');
+      const html =
+        '<div class="modal-bg" onclick="if(event.target===this)closeModal()">' +
+        '<div class="modal"><h3>Pindah Zon Aset</h3>' +
+        '<p style="font-size:12px;color:#666;margin-bottom:10px">' + esc(a.noPendaftaran) + ' — ' + esc(a.jenis) + '</p>' +
+        '<div class="form-row"><label>Zon Semasa</label>' +
+        '<input value="' + esc(a.namaLokasi) + '" disabled></div>' +
+        '<div class="form-row"><label>Zon Baharu</label>' +
+        '<select id="m_zonBaharu"><option value="">-- Pilih zon --</option>' + zonOptions + '</select></div>' +
+        '<div class="form-row"><label>Tarikh Pindah</label>' +
+        '<input type="date" id="m_tarikhPindah" value="' + new Date().toISOString().slice(0,10) + '"></div>' +
+        '<div class="form-row"><label>Sebab</label>' +
+        '<input id="m_sebab" placeholder="Cth: Penyelenggaraan, keperluan operasi"></div>' +
+        '<div class="form-row"><label>Pegawai</label>' +
+        '<input id="m_pegawai" placeholder="Nama pegawai"></div>' +
+        '<div class="form-row"><label>Catatan</label>' +
+        '<input id="m_catatan" placeholder="Pilihan"></div>' +
+        '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+        '<button class="btn btn-primary" onclick="saveMove(' + rowIndex + ')">Pindah</button>' +
+        '</div></div></div>';
+      document.getElementById('modalRoot').innerHTML = html;
+    }
+
+    async function saveMove(rowIndex) {
+      const payload = {
+        rowIndex: rowIndex,
+        zonBaharu: document.getElementById('m_zonBaharu').value,
+        tarikhPindah: isoToDmy(document.getElementById('m_tarikhPindah').value),
+        sebab: document.getElementById('m_sebab').value,
+        pegawai: document.getElementById('m_pegawai').value,
+        catatan: document.getElementById('m_catatan').value
+      };
+      if (!payload.zonBaharu) { toast('Sila pilih zon baharu', true); return; }
+      try {
+        await api('moveAsset', payload);
+        closeModal();
+        toast('Aset dipindah ke ' + payload.zonBaharu);
+        reloadData();
+      } catch (err) {
+        toast('Ralat: ' + err.message, true);
+      }
+    }
+
+    // ---------- PERANAN ----------
+    function renderRoleActions() {
+      const role = state.user.role;
+      let html = '';
+      if (role === 'admin' || role === 'editor') {
+        html += '<button class="btn btn-success" onclick="openAdd()">+ Tambah Aset</button>';
+      }
+      document.getElementById('roleActions').innerHTML = html;
+    }
+
+    // ---------- LOG AUDIT ----------
+    async function loadAudit() {
+      try {
+        const rows = await api('getAuditLog', { limit: 100 });
+        if (!rows.length) { document.getElementById('auditList').innerHTML = '<p style="color:#888">Tiada log.</p>'; return; }
+        let html = '<table><thead><tr><th>Tarikh</th><th>Pengguna</th><th>Tindakan</th><th>Baris</th><th>Medan</th><th>Lama</th><th>Baharu</th></tr></thead><tbody>';
+        rows.forEach(function(r) {
+          html += '<tr><td>' + esc(r.tarikh) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.tindakan) +
+                  '</td><td>' + esc(r.baris) + '</td><td>' + esc(r.medan) + '</td><td>' + esc(r.lama) +
+                  '</td><td>' + esc(r.baharu) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+        document.getElementById('auditList').innerHTML = html;
+      } catch (err) {
+        document.getElementById('auditList').innerHTML = '<p style="color:#c0392b">Ralat: ' + err.message + '</p>';
+      }
+    }
+
+    // ---------- LOG PINDAH ----------
+    async function loadPindahLog() {
+      try {
+        const rows = await api('getPindahLog', { limit: 100 });
+        if (!rows.length) { document.getElementById('pindahList').innerHTML = '<p style="color:#888">Tiada rekod perpindahan.</p>'; return; }
+        let html = '<table><thead><tr><th>Tarikh</th><th>No. Pendaftaran</th><th>Jenis</th><th>Dari</th><th>Ke</th><th>Sebab</th><th>Pegawai</th></tr></thead><tbody>';
+        rows.forEach(function(r) {
+          html += '<tr><td>' + esc(r.tarikhPindah) + '</td><td>' + esc(r.noPendaftaran) + '</td><td>' + esc(r.jenis) +
+                  '</td><td>' + esc(r.zonAsal) + '</td><td>' + esc(r.zonBaharu) + '</td><td>' + esc(r.sebab) +
+                  '</td><td>' + esc(r.pegawai) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+        document.getElementById('pindahList').innerHTML = html;
+      } catch (err) {
+        document.getElementById('pindahList').innerHTML = '<p style="color:#c0392b">Ralat: ' + err.message + '</p>';
+      }
+    }
+
+    // ---------- MSQH ----------
+    async function loadMsqh() {
+      try {
+        const d = await api('getMsqhData');
+        document.getElementById('msqhKpi').innerHTML =
+          '<div class="kpi"><div class="label">Jumlah Aset</div><div class="value">' + d.total + '</div></div>' +
+          '<div class="kpi ok"><div class="label">Boleh Digunakan</div><div class="value">' + d.bolehGuna + '</div></div>' +
+          '<div class="kpi danger"><div class="label">Tidak Boleh Digunakan</div><div class="value">' + d.tidakBolehGuna + '</div></div>' +
+          '<div class="kpi warn"><div class="label">Ketersediaan</div><div class="value">' + d.ketersediaan + '%</div></div>';
+
+        document.getElementById('ppmNote').textContent = '(' + d.jumlahPpmTertunggak + ' tertunggak)';
+        if (!d.ppmTertunggak.length) {
+          document.getElementById('ppmTertunggakList').innerHTML = '<p style="color:#27ae60">Tiada PPM tertunggak 👍</p>';
+        } else {
+          let html = '<table><thead><tr><th>No. Pendaftaran</th><th>Jenis</th><th>Lokasi</th><th>PPM Terakhir</th></tr></thead><tbody>';
+          d.ppmTertunggak.forEach(function(p) {
+            html += '<tr><td>' + esc(p.noPendaftaran) + '</td><td>' + esc(p.jenis) + '</td><td>' + esc(p.lokasi) + '</td><td>' + esc(p.tarikhAkhir) + '</td></tr>';
+          });
+          html += '</tbody></table>';
+          document.getElementById('ppmTertunggakList').innerHTML = html;
+        }
+
+        document.getElementById('tidakGunaNote').textContent = '(' + d.jumlahTidakBolehGuna + ' aset)';
+        if (!d.tidakBolehGunaList.length) {
+          document.getElementById('tidakBolehGunaList').innerHTML = '<p style="color:#27ae60">Tiada aset tidak boleh digunakan 👍</p>';
+        } else {
+          let html = '<table><thead><tr><th>No. Pendaftaran</th><th>Jenis</th><th>Lokasi</th><th>Status</th></tr></thead><tbody>';
+          d.tidakBolehGunaList.forEach(function(a) {
+            html += '<tr><td>' + esc(a.noPendaftaran) + '</td><td>' + esc(a.jenis) + '</td><td>' + esc(a.namaLokasi) + '</td><td>' + badge(a.status) + '</td></tr>';
+          });
+          html += '</tbody></table>';
+          document.getElementById('tidakBolehGunaList').innerHTML = html;
+        }
+
+        const log = await api('getPpmLog', { limit: 100 });
+        if (!log.length) {
+          document.getElementById('ppmLogList').innerHTML = '<p style="color:#888">Tiada rekod PPM.</p>';
+        } else {
+          let html = '<table><thead><tr><th>Tarikh</th><th>No. Pendaftaran</th><th>Jenis Kerja</th><th>Tindakan</th><th>Kos (RM)</th><th>Pegawai</th><th>Status</th><th>Tindakan Susulan</th></tr></thead><tbody>';
+          log.forEach(function(r) {
+            html += '<tr><td>' + esc(r.tarikh) + '</td><td>' + esc(r.noPendaftaran) + '</td><td>' + esc(r.jenisKerja) +
+                    '</td><td>' + esc(r.tindakan) + '</td><td>' + fmt(r.kos) + '</td><td>' + esc(r.pegawai) +
+                    '</td><td>' + esc(r.status) + '</td><td>' + esc(r.tindakanSusulan) + '</td></tr>';
+          });
+          html += '</tbody></table>';
+          document.getElementById('ppmLogList').innerHTML = html;
+        }
+      } catch (err) {
+        document.getElementById('msqhKpi').innerHTML = '<p style="color:#c0392b">Ralat: ' + err.message + '</p>';
+      }
+    }
+
+    function openPpm() {
+      const assetOptions = state.assets
+        .filter(function(a) { return a.noPendaftaran; })
+        .map(function(a) {
+          return '<option value="' + esc(a.noPendaftaran) + '" data-jenis="' + esc(a.jenis) + '" data-lokasi="' + esc(a.namaLokasi) + '">' +
+                 esc(a.noPendaftaran) + ' — ' + esc(a.jenis) + '</option>';
+        }).join('');
+
+      const html =
+        '<div class="modal-bg" onclick="if(event.target===this)closeModal()">' +
+        '<div class="modal"><h3>Rekod PPM / Penyelenggaraan</h3>' +
+        '<div class="form-row"><label>Tarikh</label><input type="date" id="p_tarikh" value="' + new Date().toISOString().slice(0,10) + '"></div>' +
+        '<div class="form-row"><label>No. Pendaftaran</label>' +
+        '<select id="p_noPendaftaran" onchange="onPpmAssetChange()">' +
+        '<option value="">-- Pilih aset --</option>' + assetOptions + '</select></div>' +
+        '<div class="form-row"><label>Jenis Aset</label>' +
+        '<input id="f_jenis" readonly placeholder="Auto diisi"></div>' +
+        '<div class="form-row"><label>Lokasi</label>' +
+        '<input id="f_lokasi" readonly placeholder="Auto diisi"></div>' +
+        '<div class="form-row"><label>Jenis Kerja</label><select id="p_jenisKerja">' +
+        '<option>PPM</option><option>Pembaikan</option><option>Pemeriksaan</option><option>Kalibrasi</option><option>Lain-lain</option>' +
+        '</select></div>' +
+        formRow('tindakan', 'Tindakan', '') +
+        formRow('kos', 'Kos (RM)', '') +
+        formRow('pegawai', 'Pegawai', '') +
+        '<div class="form-row"><label>Status</label><select id="p_status">' +
+        '<option>Selesai</option><option>Dalam Tindakan</option><option>Tertunggak</option>' +
+        '</select></div>' +
+        formRow('tindakanSusulan', 'Tindakan Susulan', '') +
+        formRow('catatan', 'Catatan', '') +
+        '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+        '<button class="btn btn-success" onclick="savePpm()">Simpan</button>' +
+        '</div></div></div>';
+      document.getElementById('modalRoot').innerHTML = html;
+    }
+
+    function onPpmAssetChange() {
+      const sel = document.getElementById('p_noPendaftaran');
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById('f_jenis').value = opt.dataset.jenis || '';
+      document.getElementById('f_lokasi').value = opt.dataset.lokasi || '';
+    }
+
+    async function savePpm() {
+      const sel = document.getElementById('p_noPendaftaran');
+      if (!sel.value) { toast('Sila pilih No. Pendaftaran', true); return; }
+
+      const payload = {
+        tarikh: isoToDmy(document.getElementById('p_tarikh').value),
+        noPendaftaran: sel.value,
+        jenis: document.getElementById('f_jenis').value,
+        jenisKerja: document.getElementById('p_jenisKerja').value,
+        tindakan: document.getElementById('f_tindakan').value,
+        kos: document.getElementById('f_kos').value,
+        pegawai: document.getElementById('f_pegawai').value,
+        status: document.getElementById('p_status').value,
+        tindakanSusulan: document.getElementById('f_tindakanSusulan').value,
+        catatan: document.getElementById('f_catatan').value
+      };
+      try {
+        await api('addPpmRecord', payload);
+        closeModal();
+        toast('Rekod PPM disimpan');
+        loadMsqh();
+      } catch (err) {
+        toast('Ralat: ' + err.message, true);
+      }
+    }
+
+    // ---------- EKSPORT ----------
+    async function doExport() {
+      try {
+        const csv = await api('exportCSV');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'aset_jkt_htar_' + new Date().toISOString().slice(0,10) + '.csv';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast('CSV dimuat turun');
+      } catch (err) {
+        toast('Ralat: ' + err.message, true);
+      }
+    }
+
+    function toast(msg, isErr) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (isErr ? ' error' : '');
+      el.textContent = msg;
+      document.getElementById('toastRoot').appendChild(el);
+      setTimeout(function() { el.remove(); }, 3000);
+    }
+
+    async function reloadData() {
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('app').classList.add('hidden');
+      try {
+        const res = await api('getDashboardData');
+        state.assets = res.assets;
+        state.summary = res.summary;
+        state.zoneSummary = res.zoneSummary;
+        state.user = res.user;
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        renderAll();
+      } catch (err) {
+        document.getElementById('loading').innerHTML = 'Ralat: ' + err.message;
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(function(t) {
+      t.addEventListener('click', function() {
+        document.querySelectorAll('.tab').forEach(function(x) { x.classList.remove('active'); });
+        t.classList.add('active');
+        ['dash','search','pindah','audit','msqh','export'].forEach(function(id) {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== t.dataset.tab);
+        });
+      });
+    });
+
+    document.addEventListener('input', function(e) {
+      if (['searchInput','filterStatus','filterLokasi','filterKategori'].indexOf(e.target.id) !== -1) {
+        renderSearch();
+      }
+    });
+  </script>
+</body>
+</html>
